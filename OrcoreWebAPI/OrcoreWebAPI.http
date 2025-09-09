@@ -1,0 +1,6 @@
+@OrcoreWebAPI_HostAddress = http://localhost:5250
+
+GET {{OrcoreWebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
