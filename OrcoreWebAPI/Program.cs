@@ -1,13 +1,25 @@
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
+using OrcoreWebAPI.Context;
+using OrcoreWebAPI.Events.Handlers;
 using OrcoreWebAPI.Services;
+using System;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+var connectionString = "server=localhost;port=3000;database=log;user=root;password=1234";
+
+// DbContext µî·Ï
+builder.Services.AddDbContext<AppDBContext>(options =>
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<LogService>();
+builder.Services.AddScoped<ConnectEventHandler>();
+builder.Services.AddControllers();
+
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
 {

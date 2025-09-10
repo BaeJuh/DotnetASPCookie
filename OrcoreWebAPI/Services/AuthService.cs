@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Primitives;
+using OrcoreWebAPI.Events.Handlers;
+using OrcoreWebAPI.Events.Models;
 using OrcoreWebAPI.Models;
 using System.Security.Claims;
 
@@ -18,7 +20,8 @@ namespace OrcoreWebAPI.Services
                 "Forwarded"
             };
         private readonly int COOKIE_EXPIRE_HOURS = 1;
-        public AuthService() { }
+        private readonly ConnectEventHandler connectEventHandler;
+        public AuthService(ConnectEventHandler connectEventHandler) { this.connectEventHandler = connectEventHandler; }
 
         public async Task<LoginResponse> Login(LoginRequest request, HttpContext httpContext)
         {
@@ -55,12 +58,27 @@ namespace OrcoreWebAPI.Services
 
             await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, authProperties);
 
+            ConnectLogEvent logItem = new ConnectLogEvent.Builder()
+                .SetUserId(request.id)
+                .SetAction("login")
+                .SetIPAddress(clientIP)
+                .SetDetails($"lang={request.lang}")
+                .Build();
+            connectEventHandler.SetLog(logItem);
+
             return new LoginResponse(true, clientIP);
         }
 
         public async Task<string> Logout(HttpContext httpContext)
         {
             await httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            ConnectLogEvent logItem = new ConnectLogEvent.Builder()
+                .SetUserId(httpContext.User?.Identity?.Name ?? "unknown")
+                .SetAction("logout")
+                .SetIPAddress(this.GetClientIPAddress(httpContext))
+                .Build();
+            connectEventHandler.SetLog(logItem);
 
             return httpContext.User?.Identity?.Name ?? "unknown";
         }
