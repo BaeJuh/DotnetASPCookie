@@ -24,8 +24,8 @@ namespace OrcoreWebAPI.Events.Handlers
         {
             _ = Task.Run(() =>
             {
-                using var scope = _scopeFactory.CreateScope();
-                var logService = scope.ServiceProvider.GetRequiredService<LogService>();
+                using IServiceScope scope = _scopeFactory.CreateScope();
+                LogService logService = scope.ServiceProvider.GetRequiredService<LogService>();
                 logService.SetConnectLog(logEvent);
             });
         }
